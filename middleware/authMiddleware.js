@@ -8,10 +8,10 @@ const protect = async (req, res, next) => {
     try {
       token = req.headers.authorization.split(' ')[1];
 
-      // 1. Verify token metadata
+      // Verify token metadata
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      // 2. Fetch user securely. .lean() makes the query 3x faster for read-heavy workloads!
+      // Fetch user securely. .lean() makes the query faster for read-heavy workloads!
       req.user = await User.findById(decoded.id).select('-password').lean();
 
       if (!req.user) {

@@ -19,15 +19,14 @@ const {
 
 // --- POST ROUTES ---
 router.route('/')
-    .get(getAllPosts)         // Get all visible posts (public)
-    .post(protect, createPost); // Create a new post (protected)
+    .get(getAllPosts)       
+    .post(protect, createPost); 
 
 router.route('/:id')
-    .delete(protect, deletePost); // Delete a post (protected)
+    .delete(protect, deletePost); 
 
-router.route('/:id/visibility').put(protect, updatePostVisibility); // Change visibility (protected)
-router.route('/:id/like').put(protect, likePost); // Like/unlike a post (protected)
-
+router.route('/:id/visibility').put(protect, updatePostVisibility); 
+router.route('/:id/like').put(protect, likePost); 
 
 // --- COMMENT ROUTES ---
 router.route('/:id/comments').post(protect, addComment); // Add a comment (protected)
