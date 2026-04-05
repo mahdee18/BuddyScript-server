@@ -2,87 +2,82 @@ const asyncHandler = require('express-async-handler');
 const User = require('../models/userModel');
 const generateToken = require('../utils/generateToken');
 
-// @desc    Register a new user
-// @route   POST /users/register
 const registerUser = asyncHandler(async (req, res) => {
     const { firstName, lastName, email, password } = req.body;
 
     if (!firstName || !lastName || !email || !password) {
-        res.status(400);
-        throw new Error('Please add all fields');
+        res.status(400); throw new Error('Please add all fields');
     }
 
     const userExists = await User.findOne({ email });
     if (userExists) {
-        res.status(400);
-        throw new Error('User already exists');
+        res.status(400); throw new Error('User already exists');
     }
 
     const user = await User.create({
-        firstName, lastName, email, password, loginAttempts: 0
+        firstName, lastName, email, password, loginAttempts: 0 
     });
 
     if (user) {
         res.status(201).json({
-            _id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            email: user.email,
-            token: generateToken(user._id),
+            _id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email, token: generateToken(user._id),
         });
     } else {
-        res.status(400);
-        throw new Error('Invalid user data');
+        res.status(400); throw new Error('Invalid user data');
     }
 });
 
-// @desc    Authenticate a user
-// @route   POST /users/login
+
 const loginUser = asyncHandler(async (req, res) => {
     const { email, password } = req.body;
+    const MAX_ATTEMPTS = 5; 
 
-    const user = await User.findOne({ email });
+    // Search DB for the email
+    const user = await User.findOne({ email }).exec();
 
+    // IF EMAIL IS NOT IN DATABASE
     if (!user) {
         res.status(401);
-        throw new Error('Invalid email or password');
+        
+        throw new Error('DEBUG: This email does not exist in your database! Please register it first.');
     }
 
-    // 1. Check if locked
+    // 3. Check if locked
     if (user.lockUntil && user.lockUntil > Date.now()) {
-        res.status(429); 
-        throw new Error('Account locked due to too many failed attempts. Try again in 1 hour.');
+        res.status(429);
+        throw new Error(`Too many attempts. Account locked for 1 hour.`);
     }
 
-    // 2. Check password
-    if (await user.matchPassword(password)) {
-        // Success: Reset limits
+    // 4. Check password
+    const isMatch = await user.matchPassword(password);
+
+    if (isMatch) {
         user.loginAttempts = 0;
         user.lockUntil = undefined;
         await user.save();
-
         res.json({
-            _id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            email: user.email,
-            token: generateToken(user._id),
+            _id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email, token: generateToken(user._id),
         });
     } else {
-        // 3. Fail: Increment and check lockout
+        // IF EMAIL EXISTS, BUT PASSWORD IS WRONG 
         user.loginAttempts = (user.loginAttempts || 0) + 1;
-        if (user.loginAttempts >= 4) {
-            user.lockUntil = Date.now() + 3600000; // Lock for 1 hour
-        }
-        await user.save();
+        const attemptsLeft = MAX_ATTEMPTS - user.loginAttempts;
 
+        if (user.loginAttempts >= MAX_ATTEMPTS) {
+            user.lockUntil = Date.now() + 3600000; 
+            await user.save();
+            res.status(429);
+            throw new Error('Account locked. Try again in 1 hour.');
+        }
+        
+        await user.save(); 
+
+        // Show the number of attempts left, but do NOT reveal if the email exists or not for security reasons
         res.status(401);
-        throw new Error('Invalid email or password');
+        throw new Error(`Wrong password. You have ${attemptsLeft} attempts left within 1 hour.`);
     }
 });
 
-// @desc    Get user data
-// @route   GET /users/me
 const getMe = asyncHandler(async (req, res) => {
     res.status(200).json(req.user);
 });
