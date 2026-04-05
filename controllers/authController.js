@@ -39,7 +39,7 @@ const loginUser = asyncHandler(async (req, res) => {
     if (!user) {
         res.status(401);
         
-        throw new Error('DEBUG: This email does not exist in your database! Please register it first.');
+        throw new Error('This email does not exist in your database! Please register it first.');
     }
 
     // 3. Check if locked
@@ -59,7 +59,7 @@ const loginUser = asyncHandler(async (req, res) => {
             _id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email, token: generateToken(user._id),
         });
     } else {
-        // IF EMAIL EXISTS, BUT PASSWORD IS WRONG 
+        // IF EMAIL EXISTS, BUT PASSWORD IS WRONG
         user.loginAttempts = (user.loginAttempts || 0) + 1;
         const attemptsLeft = MAX_ATTEMPTS - user.loginAttempts;
 

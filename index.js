@@ -3,6 +3,10 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 const mongoose = require('mongoose');
 
+// --- PERFORMANCE MEASUREMENT IMPORTS ---
+const morgan = require('morgan'); 
+const responseTime = require('response-time'); 
+
 // --- ROUTE IMPORTS ---
 const userRoutes = require('./routes/users'); 
 const postRoutes = require('./routes/posts');
@@ -26,6 +30,10 @@ const connectDB = async () => {
 
 // --- APP INITIALIZATION ---
 const app = express();
+
+// --- ENTERPRISE PERFORMANCE TRACKING ---
+app.use(responseTime()); 
+app.use(morgan('dev'));  
 
 // --- MIDDLEWARE ---
 app.use(cors());
