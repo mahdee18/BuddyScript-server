@@ -15,7 +15,7 @@ const userSchema = mongoose.Schema(
             type: String,
             required: [true, 'Please add an email'],
             unique: true,
-            index: true, // CRITICAL: O(log N) index for ultra-fast Read-Heavy login lookups
+            index: true, 
             match: [/.+\@.+\..+/, 'Please fill a valid email address'],
         },
         password: {
